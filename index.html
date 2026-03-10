@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Training Guide</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root { --pink: #ff4d94; --bg: #fff5f8; }
+        body { font-family: 'Pyidaungsu', sans-serif; background: var(--bg); margin: 0; padding: 15px; }
+        
+        /* ခလုတ်များကို ဒေါင်လိုက်ပြရန် */
+        .button-list { display: flex; flex-direction: column; gap: 12px; margin-top: 20px; }
+        .nav-card {
+            background: white; border-radius: 12px; padding: 20px;
+            display: flex; align-items: center; gap: 15px;
+            border: 1px solid #ffc2d1; cursor: pointer;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+        .nav-card i { font-size: 24px; color: var(--pink); min-width: 30px; }
+        .nav-card p { margin: 0; font-weight: bold; font-size: 16px; color: #333; }
+
+        /* Detail View */
+        #detail-view { 
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+            background: white; z-index: 1000; padding: 20px; box-sizing: border-box; overflow-y: auto;
+        }
+        .back-btn { background: #333; color: white; border: none; padding: 10px 15px; border-radius: 8px; margin-bottom: 20px; }
+        
+        /* Input Section */
+        .input-panel { background: #fdf2f7; padding: 15px; border-radius: 12px; border: 1px dashed var(--pink); margin-bottom: 20px; }
+        textarea { width: 100%; height: 80px; padding: 10px; margin-top: 10px; border-radius: 8px; border: 1px solid #ccc; box-sizing: border-box; font-family: inherit; }
+        input[type="file"] { margin-top: 10px; }
+        .save-btn { background: var(--pink); color: white; border: none; padding: 15px; width: 100%; border-radius: 8px; margin-top: 15px; font-weight: bold; cursor: pointer; }
+
+        /* Display Steps */
+        .step-box { background: white; padding: 15px; border-radius: 10px; border-left: 5px solid var(--pink); margin-bottom: 15px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .step-num { font-weight: bold; color: var(--pink); display: block; margin-bottom: 8px; }
+        .step-img { width: 100%; border-radius: 10px; margin-top: 10px; display: block; }
+        .del-btn { color: red; background: none; border: none; font-size: 12px; margin-top: 10px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<header style="text-align: center;">
+    <h2 style="color: var(--pink);">🌸 လူသစ်လေးများအတွက် လမ်းညွှန် 🌸</h2>
+</header>
+
+<div class="button-list" id="menu-container">
+    </div>
+
+<div id="detail-view">
+    <button class="back-btn" onclick="closeDetail()"><i class="fas fa-arrow-left"></i> နောက်သို့</button>
+    <h2 id="view-title" style="color: var(--pink);"></h2>
+
+    <div class="input-panel">
+        <label>စာရိုက်ရန်:</label>
+        <textarea id="text-input" placeholder="ဒီနေရာမှာ လမ်းညွှန်ချက်စာသား ရိုက်ထည့်ပါ..."></textarea>
+        
+        <label style="display:block; margin-top:15px;">ပုံရွေးရန် (Gallery ထဲမှ):</label>
+        <input type="file" id="file-input" accept="image/*">
+        
+        <button class="save-btn" onclick="addGuideStep()">သိမ်းဆည်းမည် (Save)</button>
+    </div>
+
+    <div id="steps-container">
+        </div>
+</div>
+
+<script>
+    const topics = [
+        { title: "စာရင်းတွက်နည်း", icon: "fa-calculator" },
+        { title: "Replyဖြေနည်း", icon: "fa-reply" },
+        { title: "အမ်းငွေ တွက်နည်း", icon: "fa-money-bill-transfer" },
+        { title: "ယွမ်ကြိုဝယ်တွက်နည်း", icon: "fa-yen-sign" },
+        { title: "ငွေစာရင်းမှတ်နည်း", icon: "fa-file-signature" },
+        { title: "အမ်းငွေအမ်းနည်း", icon: "fa-hand-holding-dollar" },
+        { title: "အာလီပေးငွေဝယ်နည်း", icon: "fa-wallet" },
+        { title: "လမ်းကြောင်းကြည့်နည်း", icon: "fa-map-location-dot" },
+        { title: "EMZစာရင်းတွက်နည်း", icon: "fa-receipt" }
+    ];
+
+    let currentTopic = "";
+    const menu = document.getElementById('menu-container');
+
+    // ခလုတ်များကို ဒေါင်လိုက် စီထုတ်ခြင်း
+    topics.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'nav-card';
+        div.innerHTML = `<i class="fas ${item.icon}"></i> <p>${item.title}</p >`;
+        div.onclick = () => openDetail(item.title);
+        menu.appendChild(div);
+    });
+
+    function openDetail(title) {
+        currentTopic = title;
+        document.getElementById('detail-view').style.display = 'block';
+        document.getElementById('view-title').innerText = title;
+        loadSavedSteps();
+    }
+
+    function addGuideStep() {
+        const text = document.getElementById('text-input').value;
+        const file = document.getElementById('file-input').files[0];
+
+        if (!text && !file) return alert("စာ သို့မဟုတ် ပုံ ထည့်ပါဦးဗျာ");
+
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = (e) => saveToStorage(text, e.target.result);
+            reader.readAsDataURL(file);
+        } else {
+            saveToStorage(text, "");
+        }
+    }
+
+    function saveToStorage(text, imgData) {
+        let savedData = JSON.parse(localStorage.getItem(currentTopic)) || [];
+        savedData.push({ text, img: imgData });
+        localStorage.setItem(currentTopic, JSON.stringify(savedData));
+
+        // Reset inputs
+        document.getElementById('text-input').value = "";
+        document.getElementById('file-input').value = "";
+        loadSavedSteps();
+    }
+
+    function loadSavedSteps() {
+        const container = document.getElementById('steps-container');
+        container.innerHTML = "";
+        const savedData = JSON.parse(localStorage.getItem(currentTopic)) || [];
+
+        savedData.forEach((item, index) => {
+            const div = document.createElement('div');
+            div.className = 'step-box';
+            div.innerHTML = `
+                <span class="step-num">အဆင့် (${index + 1})</span>
+                <p style="white-space: pre-wrap; margin:0;">${item.text}</p >
+                ${item.img ? `< img src="${item.img}" class="step-img">` : ""}
+                <button class="del-btn" onclick="deleteStep(${index})"><i class="fas fa-trash"></i> ဖျက်ရန်</button>
+            `;
+            container.appendChild(div);
+        });
+    }
+
+    function deleteStep(index) {
+        if (confirm("ဒီအဆင့်ကို ဖျက်မှာ သေချာလား?")) {
+            let savedData = JSON.parse(localStorage.getItem(currentTopic));
+            savedData.splice(index, 1);
+            localStorage.setItem(currentTopic, JSON.stringify(savedData));
+            loadSavedSteps();
+        }
+    }
+
+    function closeDetail() {
+        document.getElementById('detail-view').style.display = 'none';
+    }
+</script>
+
+</body>
+</html>
